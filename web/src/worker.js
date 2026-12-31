@@ -130,7 +130,7 @@ async function dsPhim(env, url, dau, mon) {
       if (!info.ok) continue;
       const at = r.published_at || r.created_at;
       if (!het && Date.parse(at) < han) { an++; continue; }
-      items.push({ id: r.tag_name.slice(dau.length), title: info.title, seconds: info.seconds, at, script: info.script || '', ...mon(info) });
+      items.push({ id: r.tag_name.slice(dau.length), title: info.title, seconds: info.seconds, at, script: info.script || '', qa: info.qa || null, ...mon(info) });
     }
     if (rels.length < 100) break;
   }
@@ -269,13 +269,14 @@ async function status(env, id, loai = 'job', wf = WF) {
 async function videoProxy(req, env, id, dl, loai = 'job') {
   const rel = await ghJson(env, `/releases/tags/${loai}-${id}`);
   const ngang = String(dl).startsWith('ngang'), la169 = a => a.name.endsWith('_ngang_16x9.mp4');
-  const asset = rel && (rel.assets || []).find(a => dl === 'bia_ngang' ? a.name === 'bia_ngang.jpg' : dl === 'bia' ? a.name.endsWith('.jpg') : a.name.endsWith('.mp4') && la169(a) === ngang);
-  if (!asset) return new Response('Chưa có video', { status: 404 });
+  const asset = rel && (rel.assets || []).find(a => dl === 'qa' ? a.name === 'qa_sheet.jpg' : dl === 'qa_json' ? a.name === 'qa_report.json' : dl === 'bia_ngang' ? a.name === 'bia_ngang.jpg' : dl === 'bia' ? (a.name !== 'qa_sheet.jpg' && a.name.endsWith('.jpg')) : a.name.endsWith('.mp4') && la169(a) === ngang);
+  if (!asset) return new Response(dl === 'qa' || dl === 'qa_json' ? 'Chưa có báo cáo QA' : 'Chưa có video', { status: 404 });
   const r = await gh(env, `/releases/assets/${asset.id}`, { headers: { accept: 'application/octet-stream' }, redirect: 'manual' });
   const loc = r.headers.get('location');
   const range = req.headers.get('range');
   const src = loc ? await fetch(loc, { headers: range ? { range } : {} }) : r;
-  const h = new Headers({ 'content-type': String(dl).startsWith('bia') ? 'image/jpeg' : 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
+  const ct = dl === 'qa_json' ? 'application/json; charset=utf-8' : (dl === 'qa' || String(dl).startsWith('bia')) ? 'image/jpeg' : 'video/mp4';
+  const h = new Headers({ 'content-type': ct, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
   for (const k of ['content-length', 'content-range', 'etag', 'last-modified']) { const v = src.headers.get(k); if (v) h.set(k, v); }
   if (dl === '1' || dl === 'ngang_tai') h.set('content-disposition', `attachment; filename="${asset.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
   return new Response(src.body, { status: src.status === 206 ? 206 : 200, headers: h });
@@ -376,7 +377,7 @@ export default {
       }
       ph = p.match(/^\/api\/ph\/trangthai\/([a-z0-9]+)$/);
       if (ph) return json(await status(env, ph[1], 'ph', PH_WF));
-      ph = p.match(/^\/ph\/v\/([a-z0-9]+)(?:\/(tai|ngang|ngang_tai))?$/);
+      ph = p.match(/^\/ph\/v\/([a-z0-9]+)(?:\/(tai|ngang|ngang_tai|qa|qa_json))?$/);
       if (ph) return videoProxy(req, env, ph[1], ph[2] === 'tai' ? '1' : ph[2] || '', 'ph');
       if (p === '/api/ph/ds') return json(await dsPhim(env, new URL(req.url), 'ph-', i => ({ ngang: !!i.file_ngang, khung: i.khung })));
       if (p === '/api/ph/xoa' && req.method === 'POST') {
@@ -457,7 +458,7 @@ export default {
       }
       am = p.match(/^\/api\/am\/trangthai\/([a-z0-9]+)$/);
       if (am) return json(await status(env, am[1], 'am', AM_WF));
-      am = p.match(/^\/am\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
+      am = p.match(/^\/am\/v\/([a-z0-9]+)(?:\/(tai|bia|qa|qa_json))?$/);
       if (am) return videoProxy(req, env, am[1], am[2] === 'tai' ? '1' : am[2] || '', 'am');
       if (p === '/api/am/ds') return json(await dsPhim(env, new URL(req.url), 'am-', i => ({ che: i.che, bai: i.bai || '', doc_chua_ro: i.doc_chua_ro || [], cau_mat_tieng: i.cau_mat_tieng || [], chua_kiem_giong: !!i.chua_kiem_giong })));
       if (p === '/api/am/xoa' && req.method === 'POST') {
@@ -494,7 +495,7 @@ export default {
       }
       kt = p.match(/^\/api\/kt\/trangthai\/([a-z0-9]+)$/);
       if (kt) return json(await status(env, kt[1], 'kt', KT_WF));
-      kt = p.match(/^\/kt\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai))?$/);
+      kt = p.match(/^\/kt\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai|qa|qa_json))?$/);
       if (kt) return videoProxy(req, env, kt[1], kt[2] === 'tai' ? '1' : kt[2] || '', 'kt');
       if (p === '/api/kt/ds') return json(await dsPhim(env, new URL(req.url), 'kt-', i => ({ file_ngang: i.file_ngang, co_doc: i.co_doc, bai: i.bai || '', doc_chua_ro: i.doc_chua_ro || [], cau_mat_tieng: i.cau_mat_tieng || [], chua_kiem_giong: !!i.chua_kiem_giong })));
       if (p === '/api/kt/xoa' && req.method === 'POST') {
@@ -558,7 +559,7 @@ export default {
       }
       k = p.match(/^\/api\/kc\/trangthai\/([a-z0-9]+)$/);
       if (k) return json(await status(env, k[1], 'kc', KC_WF));
-      k = p.match(/^\/kc\/v\/([a-z0-9]+)(?:\/(tai|bia|ngang|ngang_tai))?$/);
+      k = p.match(/^\/kc\/v\/([a-z0-9]+)(?:\/(tai|bia|ngang|ngang_tai|qa|qa_json))?$/);
       if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'kc');
       if (p === '/api/kc/ds') return json(await dsPhim(env, new URL(req.url), 'kc-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), che: i.che || 'duhoc', chuong: i.chuong || [] })));
       if (p === '/api/kc/xoa' && req.method === 'POST') {
@@ -789,7 +790,7 @@ export default {
       }
       m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
       if (m) return json(await status(env, m[1]));
-      m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
+      m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia|qa|qa_json))?$/);
       if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : (m[2] === 'bia' ? 'bia' : ''));
       if (p === '/api/ds') return json(await dsPhim(env, new URL(req.url), 'job-', i => ({})));
       if (p === '/api/xoa' && req.method === 'POST') {

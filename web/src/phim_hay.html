@@ -163,7 +163,7 @@ async function films(){
    row.append((it.title||it.id)+' · '+Math.round(it.seconds||0)+'s');a.textContent='Xem';x.textContent='Xóa'
    a.onclick=()=>{showFilm(it.id,{title:it.title,file_ngang:it.ngang});$('result').scrollIntoView({behavior:'smooth'})}
    x.onclick=async()=>{if(confirm('Xóa phim '+(it.title||'')+'?')){await api('/api/ph/xoa',{id:it.id});films()}}
-   const g=document.createElement('span');g.append(a,' ',x);row.append(g);$('films').append(row)
+   const q=document.createElement('button');q.textContent='Soi QA';q.onclick=()=>window.soiQA('/ph/v/'+it.id,it.title||it.id);const g=document.createElement('span');g.append(a,' ',q,' ',x);row.append(g);$('films').append(row)
   }
  }catch(e){$('films').textContent=e.message}
 }

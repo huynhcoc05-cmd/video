@@ -990,8 +990,8 @@ async function loadList() {
   try {
     const { items, an } = await api(window.dsUrl('/api/ds'));
     $('list').innerHTML = items.length ? items.map(it => `<div class="item"><img src="/v/${it.id}/bia" loading="lazy">
-      <div class="t"><b>${escH(it.title || it.id)}</b><br><span class="muted">${new Date(it.at).toLocaleString('vi-VN')} · ${Math.round(it.seconds || 0)} giây</span><br>
-      <a href="/v/${it.id}" target="_blank">Xem</a> · <a href="#" onclick="saveVideo('${it.id}', this);return false">Lưu video</a> · <a href="#" onclick="saveVideo('${it.id}', this, 1);return false">Lưu bìa</a> · <a href="#" onclick="togglePosts('${it.id}');return false">Bài đăng</a> · <button class="linkish" onclick="del('${it.id}')" style="border:0;background:none;color:#ce282c">Xoá</button>
+      <div class="t"><b>${escH(it.title || it.id)}</b>${window.qaBadge?window.qaBadge(it.qa):''}<br><span class="muted">${new Date(it.at).toLocaleString('vi-VN')} · ${Math.round(it.seconds || 0)} giây</span><br>
+      <a href="/v/${it.id}" target="_blank">Xem</a> · <a href="#" onclick="window.soiQA('/v/${it.id}', this.parentNode.querySelector('b').textContent);return false">Soi QA</a> · <a href="#" onclick="saveVideo('${it.id}', this);return false">Lưu video</a> · <a href="#" onclick="saveVideo('${it.id}', this, 1);return false">Lưu bìa</a> · <a href="#" onclick="togglePosts('${it.id}');return false">Bài đăng</a> · <button class="linkish" onclick="del('${it.id}')" style="border:0;background:none;color:#ce282c">Xoá</button>
       <div id="pp-${it.id}" class="hide">${postsBox(it.script || '', it.id)}</div></div></div>`).join('') : '<p class="muted">Chưa có video nào trong 2 ngày gần đây.</p>';
     window.nutCu($('list'), an, loadList);
   } catch (e) { $('list').innerHTML = `<div class="warn">${e.message}</div>`; }
