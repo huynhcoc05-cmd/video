@@ -791,7 +791,7 @@ export default {
       m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
       if (m) return json(await status(env, m[1]));
       m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia|qa|qa_json))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : (m[2] === 'bia' ? 'bia' : ''));
+      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '');
       if (p === '/api/ds') return json(await dsPhim(env, new URL(req.url), 'job-', i => ({})));
       if (p === '/api/xoa' && req.method === 'POST') {
         const { id } = await req.json();
