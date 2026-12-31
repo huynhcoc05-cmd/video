@@ -73,6 +73,9 @@ jobs:
           if [ -f out/video.mp4 ] && grep -q '"ok": true' out/info.json; then
             mv out/video.mp4 "out/$FILE"; ASSETS="$ASSETS out/$FILE"
             [ -f out/bia.jpg ] && ASSETS="$ASSETS out/bia.jpg"
+            ~/venv/bin/python .github/qa_audit.py out "out/$FILE" || true
+            [ -f out/qa_sheet.jpg ] && ASSETS="$ASSETS out/qa_sheet.jpg"
+            [ -f out/qa_report.json ] && ASSETS="$ASSETS out/qa_report.json"
           fi
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease

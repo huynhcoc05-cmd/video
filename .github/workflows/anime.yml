@@ -148,6 +148,11 @@ jobs:
         run: |
           mkdir -p out; [ -f out/info.json ] || echo '{"ok": false, "loai": "anime", "error": "Máy dựng bị dừng giữa chừng."}' > out/info.json
           TAG="am-$JOB_ID"; ASSETS="out/info.json"
-          if grep -q '"ok": true' out/info.json; then ASSETS="$ASSETS $(ls out/*.mp4 out/bia_*.jpg)"; fi
+          if grep -q '"ok": true' out/info.json; then
+            python3 -u .github/qa_audit.py out || true
+            ASSETS="$ASSETS $(ls out/*.mp4 out/bia_*.jpg)"
+            [ -f out/qa_sheet.jpg ] && ASSETS="$ASSETS out/qa_sheet.jpg"
+            [ -f out/qa_report.json ] && ASSETS="$ASSETS out/qa_report.json"
+          fi
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease
